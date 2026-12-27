@@ -1,0 +1,43 @@
+Package: dsdi
+Type: Package
+Title: Double-Seasonal Decomposition Imputation of Time Series
+Version: 0.1.0
+Authors@R: c(
+    person("Novri", "Suhermi", email = "novri.suhermi@its.ac.id",
+           role = c("aut", "cre", "cph"), comment = c(ORCID = "0000-0002-8016-5803")),
+    person("Achmad", "Choiruddin", role = "aut", comment = c(ORCID = "0000-0003-2568-2274")),
+    person("Zanzabila Rehanisya", "Firdhani", role = "aut"),
+    person("Rahmatin Nur", "Amalia", role = "aut"),
+    person("openair authors", role = "cph", comment = "data set marylebone"))
+Description: Imputes missing values in time series with a daily and a weekly
+    cycle, such as hourly or half-hourly records of air quality, traffic or
+    electricity demand, with a focus on gaps of several hours to several
+    weeks. The series is decomposed on a log scale into a trend, a daily
+    profile that changes slowly over the year, a weekly deviation and a
+    remainder. Every step uses the observed values only, so the series does
+    not have to be filled beforehand. The remainder is imputed by the
+    conditional mean of a first-order autoregressive process, which is
+    computed in closed form and equals the estimate of the Kalman smoother
+    (Durbin and Koopman, 2012, ISBN:9780199641178). For comparison, the
+    package has nine established methods, among them seasonal splitting and
+    seasonal decomposition as in 'imputeTS' (Moritz and Bartz-Beielstein,
+    2017, <doi:10.32614/RJ-2017-009>), and tools to evaluate imputation
+    methods on artificial gaps: selection of the bandwidths, error measures,
+    and the rank tests reviewed by Demsar (2006)
+    <https://www.jmlr.org/papers/v7/demsar06a.html>.
+License: GPL (>= 3)
+URL: https://novrisuhermi.github.io/dsdi/,
+    https://github.com/novrisuhermi/dsdi
+BugReports: https://github.com/novrisuhermi/dsdi/issues
+Encoding: UTF-8
+Language: en-US
+LazyData: true
+LazyDataCompression: xz
+Depends: R (>= 4.2.0)
+Imports: forecast, generics, ggplot2 (>= 3.4.0), stats
+Suggests: imputeTS, knitr, rmarkdown, testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/Needs/website: pkgdown, patchwork
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0

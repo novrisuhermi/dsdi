@@ -1,0 +1,11 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+docs
+inst/doc
+*.Rcheck/
+dsdi_*.tar.gz
+aqms*.csv
+/forecasts
+Rplots.pdf

@@ -1,0 +1,14 @@
+^dsdi\.Rproj$
+^\.Rproj\.user$
+^data-raw$
+^README\.Rmd$
+^LICENSE\.md$
+^\.github$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^CODE_OF_CONDUCT\.md$
+^cran-comments\.md$
+^vignettes/.*\.orig$
+^vignettes/precompile\.R$
+^vignettes/_common\.R$

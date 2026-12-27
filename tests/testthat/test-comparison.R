@@ -1,0 +1,70 @@
+test_that("imputation_error computes the usual measures", {
+  e <- imputation_error(c(1, 2, 3, 4), c(1, 4, 3, 2), c(2, 4))
+  expect_equal(e$rmse, 2)
+  expect_equal(e$mae, 2)
+  expect_equal(e$nrmse, 2 / sqrt(1.25))
+})
+
+test_that("benchmark_imputation uses the same gaps for all methods", {
+  x <- hourly(weeks = 6)
+  b <- benchmark_imputation(x, period, list(linear = "LI", again = function(v)
+    impute_series(v, "LI"), `Seas-AR` = "Seas-AR"), regimes = list(day = c(10, 24)), rates = 0.1,
+    reps = 2, seed = 1, bandwidth = c(28, 16))
+  expect_equal(nrow(b), 6)
+  expect_equal(b$rmse[b$method == "linear"], b$rmse[b$method == "again"])
+  expect_lt(mean(b$nrmse[b$method == "Seas-AR"]), mean(b$nrmse[b$method == "linear"]))
+  g <- data.frame(regime = "own", rate = 0.1, rep = 1, start = 200, length = 10)
+  own <- benchmark_imputation(x, period, "Seas-AR", gaps = g, bandwidth = c(7, 4))
+  expect_equal(own$rmse, imputation_error(x, na_dsdi(replace(x, 200:209, NA), period, c(7, 4)), 200:209)$rmse)
+  expect_error(benchmark_imputation(x, period, list(bad = function(v) 1), gaps = g), "returned 1 values")
+  expect_error(benchmark_imputation(x, period, list("LI")), "named list")
+  expect_error(benchmark_imputation(x, period, gaps = g[1:3]), "columns")
+})
+
+test_that("tune_bandwidth returns the pair with the smallest mean error", {
+  x <- list(a = hourly(weeks = 8), b = hourly(weeks = 8, seed = 2))
+  tuned <- tune_bandwidth(x, period, day = c(7, 28), week = c(4, 8), reps = 1, seed = 1)
+  e <- attr(tuned, "errors")
+  expect_equal(nrow(tuned), 4)
+  expect_equal(nrow(e), 2 * 4 * 3)
+  best <- tuned[which.min(tuned$nrmse), ]
+  expect_equal(attr(tuned, "best"), c(best$day, best$week))
+  expect_equal(best$nrmse, mean(e$nrmse[e$day == best$day & e$week == best$week]))
+  expect_output(print(tuned), "Smallest error: bandwidth = c\\(")
+})
+
+test_that("rank_methods and paired_tests agree with the tests in stats", {
+  set.seed(1)
+  e <- matrix(rexp(200), 40, 5, dimnames = list(NULL, letters[1:5])) + rep(c(0, 0.2, 0.4, 0.6, 1), each = 40)
+  r <- rank_methods(e)
+  f <- friedman.test(e)
+  expect_equal(r$statistic, unname(f$statistic))
+  expect_equal(r$p.value, f$p.value)
+  expect_equal(r$ranks[["a"]], mean(apply(e, 1, rank)["a", ]))
+  p <- paired_tests(e, "a")
+  expect_equal(p$p.value[1], wilcox.test(e[, "a"], e[, "b"], paired = TRUE)$p.value)
+  expect_equal(p$p.adjusted, p.adjust(p$p.value, "holm"))
+  expect_equal(p$wins[1], 100 * mean(e[, "a"] < e[, "b"]))
+  long <- data.frame(scenario = rep(1:40, 5), method = rep(letters[1:5], each = 40), nrmse = as.vector(e))
+  expect_equal(rank_methods(long)$ranks, r$ranks)
+  expect_error(paired_tests(e, "z"), "no method")
+  expect_error(rank_methods(rbind(long, long)), "more than one error")
+  expect_error(rank_methods(long[-1, ]), "every scenario")
+})
+
+test_that("the stored results of the Surabaya comparison are complete", {
+  m <- subset(surabaya_accuracy, kind == "method")
+  r <- rank_methods(m)
+  expect_equal(c(r$n, r$k), c(270, 10))
+  expect_equal(round(r$ranks[1:4], 2), c(`Seas-AR` = 2.14, SEADEC = 2.89, `MSTL-LI` = 3.52, KALMAN = 3.69))
+  expect_equal(round(r$critical_difference, 2), 0.82)
+  removed <- aggregate(length ~ station + pollutant + regime + rate + rep,
+                       subset(surabaya_gaps, experiment == "accuracy"), sum)
+  both <- merge(removed, subset(m, method == "Seas-AR"))
+  expect_equal(both$length, both$n)
+  best <- sapply(levels(surabaya_bandwidth$station), function(s) {
+    g <- aggregate(nrmse ~ week + day, subset(surabaya_bandwidth, station != s), mean)
+    unlist(g[which.min(g$nrmse), c("day", "week")])
+  })
+  expect_equal(unname(best), cbind(c(14, 16), c(14, 16), c(28, 16)))
+})

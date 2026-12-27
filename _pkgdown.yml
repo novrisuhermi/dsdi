@@ -1,0 +1,58 @@
+url: https://novrisuhermi.github.io/dsdi/
+
+template:
+  bootstrap: 5
+  math-rendering: katex
+  bslib:
+    primary: "#0f4c5c"
+
+home:
+  title: "dsdi: Double-Seasonal Decomposition Imputation"
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+- title: Imputation
+  contents:
+  - dsdi
+  - autoplot.dsdi
+  - dsdi-methods
+  - impute_series
+  - ar1_bridge
+- title: Gaps
+  contents:
+  - gap_summary
+  - sample_gaps
+- title: Comparison of methods
+  contents:
+  - tune_bandwidth
+  - benchmark_imputation
+  - imputation_error
+  - rank_methods
+  - autoplot-comparisons
+- title: Data
+  contents:
+  - marylebone
+  - surabaya_accuracy
+  - surabaya_bandwidth
+  - surabaya_gaps
+  - surabaya_forecasts
+  - surabaya_forecast_tests
+- title: Re-exported
+  contents:
+  - reexports
+
+articles:
+- title: Get started
+  navbar: ~
+  contents:
+  - dsdi
+  - method
+- title: Case studies
+  navbar: Case studies
+  contents:
+  - surabaya-imputation
+  - surabaya-forecasts
