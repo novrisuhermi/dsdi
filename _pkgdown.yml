@@ -1,5 +1,7 @@
 url: https://novrisuhermi.github.io/dsdi/
 
+llm-docs: false
+
 template:
   bootstrap: 5
   math-rendering: katex

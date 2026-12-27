@@ -59,10 +59,7 @@ utc <- function(x) as.POSIXct(x, tz = "UTC")
 autoplot(fit, range = utc(c("2003-07-07", "2003-08-25"))) + labs(y = "NO2 (ppb)")
 ```
 
-<div class="figure">
 <img src="dsdi-fig-series-1.png" alt="NO2 in July and August 2003 with an imputed gap of 18 days in red; the imputed values have a daily and a weekly cycle" width="100%" />
-<p class="caption">plot of chunk series</p>
-</div>
 
 The imputed values (red) have the daily cycle of the surrounding weeks, with
 lower peaks on weekends, and their level leads from one side of the gap to the
@@ -103,10 +100,7 @@ every day of the week from this profile, and a remainder.
 autoplot(fit, "components", range = utc(c("2003-07-07", "2003-08-25")))
 ```
 
-<div class="figure">
 <img src="dsdi-fig-components-1.png" alt="The log series and its trend, daily profile, weekly deviation and remainder in July and August 2003" width="100%" />
-<p class="caption">plot of chunk components</p>
-</div>
 
 Inside the gap the trend is interpolated, the two profiles come from the weeks
 before and after it, and the remainder fades to zero within a few hours.

@@ -86,10 +86,7 @@ ggplot(long) +
   labs(x = NULL, y = "Concentration (CO in mg/m3, others in ug/m3)")
 ```
 
-<div class="figure">
 <img src="surabaya-imputation-fig-series-1.png" alt="Half-hourly series of five pollutants at SUF 1 with gaps longer than two hours shaded" width="100%" />
-<p class="caption">plot of chunk series</p>
-</div>
 
 In June the O3 values rise steadily without a daily cycle, which suggests a fault of the
 instrument. They were left as recorded.
@@ -138,10 +135,7 @@ ggplot(cycles, aes(day)) +
   labs(x = NULL, y = NULL, color = NULL) + theme(legend.position = "bottom")
 ```
 
-<div class="figure">
 <img src="surabaya-imputation-fig-cycles-1.png" alt="Mean weekly profile of five pollutants and the repeated mean daily profile" width="100%" />
-<p class="caption">plot of chunk cycles</p>
-</div>
 
 The weekend effect is clearest in the morning. The table compares the mean of 06:00 to
 10:00 on Saturdays and Sundays with that of the working days, in percent, with a 95%
@@ -213,10 +207,7 @@ ggplot(grid("SUF 1"), aes(factor(week), factor(day), fill = nrmse)) +
   labs(x = "Bandwidth of the weekly deviation (weeks)", y = "Bandwidth of the\ndaily profile (days)", fill = "Error")
 ```
 
-<div class="figure">
 <img src="surabaya-imputation-fig-bandwidths-1.png" alt="Heat map of the imputation error at SUF 6 and SUF 7 for 16 pairs of bandwidths" width="75%" />
-<p class="caption">plot of chunk bandwidths</p>
-</div>
 
 A daily profile smoothed over two weeks to a month and a weekly deviation smoothed over
 several months work best. The error changes little between 14 and 28 days, and the worst
@@ -273,10 +264,7 @@ ggplot(shown, aes(nrmse, method, color = method == "Seas-AR", shape = factor(100
   labs(x = "Normalized error", y = NULL, shape = "Removed (%)")
 ```
 
-<div class="figure">
 <img src="surabaya-imputation-fig-regimes-1.png" alt="Normalized error of ten methods for short, medium and long gaps, with 10 and 30 percent of the values removed" width="100%" />
-<p class="caption">plot of chunk regimes</p>
-</div>
 
 * In **short** gaps the five methods that use the neighboring values are within 6% of
   each other. The seasonal decomposition (SEADEC) is best, and `dsdi()` (Seas-AR) is
@@ -326,10 +314,7 @@ ranks
 autoplot(ranks)
 ```
 
-<div class="figure">
 <img src="surabaya-imputation-fig-ranks-1.png" alt="Average ranks of ten methods over 270 scenarios" width="80%" />
-<p class="caption">plot of chunk ranks</p>
-</div>
 
 The Friedman test rejects the hypothesis that all methods are equally accurate. The
 average rank of `dsdi()` differs from that of every method except SEADEC by more than
@@ -476,10 +461,7 @@ ggplot(example, aes(time)) +
   facet_wrap(~method, ncol = 1) + labs(x = NULL, y = "NO2 (ug/m3)")
 ```
 
-<div class="figure">
 <img src="surabaya-imputation-fig-example-1.png" alt="Four days of NO2 imputed by linear interpolation, the Kalman smoother, SEADEC, MSTL-LI and Seas-AR, with the measured values" width="100%" />
-<p class="caption">plot of chunk example</p>
-</div>
 
 The components of the NO2 series in August, with gaps of 38 and 25 hours in the last week:
 
@@ -489,10 +471,7 @@ fit <- dsdi(suf1$NO2, period, bandwidth = c(14, 16), time = time)
 autoplot(fit, "components", range = as.POSIXct(c("2018-08-06", "2018-09-03"), tz = "UTC"))
 ```
 
-<div class="figure">
 <img src="surabaya-imputation-fig-components-1.png" alt="Log series of NO2 and its components in August" width="100%" />
-<p class="caption">plot of chunk components</p>
-</div>
 
 ## Computing time
 

@@ -156,10 +156,7 @@ ggplot(relative, aes(imputation, model, fill = pmax(pmin(change, 40), -40))) +
   theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5), panel.grid = element_blank())
 ```
 
-<div class="figure">
 <img src="surabaya-forecasts-fig-change-1.png" alt="Change of the forecast error compared with median imputation, by pollutant, model and imputation" width="100%" />
-<p class="caption">plot of chunk change</p>
-</div>
 
 
 ``` r
@@ -257,10 +254,7 @@ ggplot(example, aes(time)) + geom_line(aes(y = y), color = "grey60", linewidth =
   facet_wrap(~imputation, ncol = 1) + labs(x = NULL, y = "NO2 (ug/m3)")
 ```
 
-<div class="figure">
 <img src="surabaya-forecasts-fig-example-1.png" alt="Day-ahead forecasts of NO2 by the MLP with histories imputed by five methods, and the measured values" width="100%" />
-<p class="caption">plot of chunk example</p>
-</div>
 
 With the median, SEADEC and the Kalman smoother the low concentrations of these days are
 overestimated by several ug/m3. The reason is the level of the imputed values in November,

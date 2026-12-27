@@ -111,10 +111,7 @@ ggplot(shown, aes(hour, daily, color = day)) + geom_line() +
   theme_minimal()
 ```
 
-<div class="figure">
 <img src="method-fig-profiles-1.png" alt="Daily profiles of NO2 on 15 January, April, July and October 2003" width="100%" />
-<p class="caption">plot of chunk profiles</p>
-</div>
 
 In July the highest values are in the afternoon, in October in the morning. A profile
 that is the same all year would miss this.
@@ -177,10 +174,7 @@ ggplot(d, aes(position, value, color = phi)) + geom_line() + facet_wrap(~gap) +
   theme_minimal() + theme(panel.spacing.x = unit(2, "lines"))
 ```
 
-<div class="figure">
 <img src="method-fig-bridge-1.png" alt="Imputed remainder in gaps of 3, 24 and 168 values for two autoregressive coefficients" width="100%" />
-<p class="caption">plot of chunk bridge</p>
-</div>
 
 ## Step 4: back to the original scale
 
@@ -212,5 +206,5 @@ number of days, which matters only for very long series.
 
 ``` r
 system.time(for (i in 1:10) dsdi(x, period))[["elapsed"]] / 10   # seconds for two years
-#> [1] 0.0866
+#> [1] 0.0865
 ```

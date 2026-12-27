@@ -15,7 +15,8 @@ if (!length(todo)) todo <- c("dsdi", "method", "surabaya-imputation", "surabaya-
 setwd("vignettes")
 for (v in todo) {
   unlink(Sys.glob(paste0(v, "-fig-*.png")))
-  knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE, fig.path = paste0(v, "-fig-"),
+  knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE, fig.cap = "",
+                        fig.path = paste0(v, "-fig-"),
                         fig.width = 7, fig.height = 3.2, dpi = 110, out.width = "100%")
   knitr::knit(paste0(v, ".Rmd.orig"), paste0(v, ".Rmd"), envir = new.env())
   x <- sub("[ \t]+$", "", readLines(paste0(v, ".Rmd")))
