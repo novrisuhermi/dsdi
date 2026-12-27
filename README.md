@@ -146,6 +146,14 @@ data.
   artificial gaps
 - `ar1_bridge()`: imputation of an autoregressive process in closed form
 
+## R Notebook
+
+[`notebooks/surabaya.Rmd`](https://github.com/novrisuhermi/dsdi/blob/main/notebooks/surabaya.Rmd)
+is an R Notebook with all analyses of the Surabaya data in one file. It also writes out
+the method step by step in base R, on open data that everyone can run.
+[`surabaya.nb.html`](https://github.com/novrisuhermi/dsdi/blob/main/notebooks/surabaya.nb.html)
+is the same notebook with all results: download it and open it in a browser.
+
 ## Learn more
 
 - [Get started](https://novrisuhermi.github.io/dsdi/articles/dsdi.html):

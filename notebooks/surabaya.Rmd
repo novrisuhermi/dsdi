@@ -1,0 +1,385 @@
+---
+title: "Imputing half-hourly air quality data, step by step"
+output:
+  html_notebook:
+    toc: true
+    toc_float: true
+---
+
+This R Notebook has all analyses of the Surabaya case study in one file: the gaps and cycles of
+the data, the imputation method Seas-AR written out step by step, its comparison with nine other
+methods, and its effect on day-ahead forecasts.
+
+Open it in RStudio and run the chunks one by one. It needs the package dsdi and ggplot2:
+
+```{r install, eval = FALSE}
+install.packages("remotes")
+remotes::install_github("novrisuhermi/dsdi")
+```
+
+```{r setup, message = FALSE}
+library(dsdi)
+library(ggplot2)
+theme_set(theme_minimal() + theme(panel.grid.minor = element_blank()))
+```
+
+The half-hourly records of the monitoring stations are not in the repository. If you have the
+file, enter its path here. Without it, the chunks that need the records are skipped, and all
+others run: they use the stored results of the comparisons and open data from London.
+
+```{r data-file}
+file     <- Sys.getenv("DSDI_SURABAYA", "aqms_surabaya_2018.csv")
+has_data <- file.exists(file)
+has_data
+```
+
+# Data
+
+Five pollutants were recorded every half hour at three stations in Surabaya: SUF 1 in the city
+center (Taman Prestasi), SUF 6 in the east (Wonorejo) and SUF 7 in the south (Kebonsari). The
+records run from 1 January 2018, 00:30, to midnight at the end of 20 December: 354 days of 48
+values. The first day is a Monday.
+
+```{r data, eval = has_data}
+aqms <- read.csv(file, check.names = FALSE)
+names(aqms) <- gsub("_", " ", names(aqms))
+time       <- seq(as.POSIXct("2018-01-01 00:30", tz = "UTC"), by = "30 min", length.out = nrow(aqms))
+pollutants <- c("PM10", "NO2", "SO2", "CO", "O3")
+suf1       <- setNames(aqms[paste("SUF 1", pollutants)], pollutants)
+gap_summary(suf1, period = c(48, 336))
+```
+
+`percent` is the share of missing values and `percent_long` the share of them in gaps longer than a
+day. Lengths are in half-hours. PM10 has a gap of 117 days, and NO2 one of 26 days in November.
+
+```{r series, eval = has_data, fig.width = 8, fig.height = 5}
+long <- data.frame(time = time, pollutant = factor(rep(pollutants, each = length(time)), pollutants),
+                   value = unlist(suf1, use.names = FALSE))
+ggplot(long, aes(time, value)) + geom_line(linewidth = 0.2, na.rm = TRUE) +
+  facet_grid(vars(pollutant), scales = "free_y") + scale_x_datetime(date_breaks = "1 month", date_labels = "%b") +
+  labs(x = NULL, y = "CO in mg/m3, others in ug/m3")
+```
+
+Gaps are frequent. Almost no period of two days is complete, so a model with input windows of
+this length cannot be trained without imputation:
+
+```{r windows, eval = has_data}
+training <- seq_len(334 * 48)                       # before 1 December
+round(sapply(suf1, function(x) {
+  missing <- is.na(x[training])
+  c("days with missing values (%)" = 100 * mean(colSums(matrix(missing, 48)) > 0),
+    "complete two-day windows (%)" = 100 * mean(diff(c(0, cumsum(missing)), lag = 96) == 0))
+}), 1)
+```
+
+The mean week (blue) is close to the mean day repeated seven times (orange). The daily cycle is
+strong; the weekly one is visible on weekends only.
+
+```{r cycles, eval = has_data, fig.width = 8, fig.height = 5}
+position <- rep_len(1:336, nrow(aqms))
+cycles <- do.call(rbind, lapply(pollutants, function(p) {
+  week <- tapply(suf1[[p]], position, mean, na.rm = TRUE)
+  data.frame(pollutant = factor(p, pollutants), day = (1:336) / 48, week = as.numeric(week),
+             daily = rep(rowMeans(matrix(week, 48)), 7))
+}))
+ggplot(cycles, aes(day)) + geom_line(aes(y = daily), color = "#e67e22") + geom_line(aes(y = week), color = "#1f4e79") +
+  facet_grid(vars(pollutant), scales = "free_y") +
+  scale_x_continuous(breaks = 0:6 + 0.5, labels = c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")) + labs(x = NULL, y = NULL)
+```
+
+# The method, step by step
+
+Seas-AR is a seasonal decomposition with an autoregressive bridge. This section computes it from
+the equations with base R and compares the result with the function `dsdi()`. The example is open
+data, two years of hourly NO2 from London, so everyone can run it. Four days are removed and
+imputed again.
+
+```{r example}
+truth <- marylebone$no2
+gap   <- 9601:9696                                  # four days in February 2003
+y     <- replace(truth, gap, NA)
+n     <- length(y)
+s1    <- 24                                         # values per day
+s2    <- 168                                        # values per week
+h_D   <- 14                                         # bandwidth of the daily profile, in days
+h_W   <- 16                                         # bandwidth of the weekly deviation, in weeks
+```
+
+## Step 1: transform
+
+$$z_t=\log\left(1+\frac{y_t}{m}\right),\qquad m=\text{median of the observed values}$$
+
+```{r step1}
+m <- median(y, na.rm = TRUE)
+z <- log(1 + y / m)
+```
+
+## Step 2: decompose, using observed values only
+
+$$z_t=T_t+D_t+W_t+R_t$$
+
+The **trend** $T$ is a centered moving average over one week. The two ends of the window have half
+the weight. Missing values are left out, and where less than a quarter of the weight is observed
+the trend is interpolated.
+
+```{r trend}
+moving_average <- function(u) {
+  w   <- c(0.5, rep(1, s2 - 1), 0.5) / s2
+  avg <- sapply(seq_along(u), function(t) {
+    j  <- t + (-s2 / 2):(s2 / 2)
+    ok <- j >= 1 & j <= length(u)
+    ok[ok] <- !is.na(u[j[ok]])
+    if (sum(w[ok]) < 0.25) NA else sum(w[ok] * u[j[ok]]) / sum(w[ok])
+  })
+  known <- which(!is.na(avg))
+  approx(known, avg[known], seq_along(u), rule = 2)$y
+}
+```
+
+The **daily profile** $D$ is a weighted mean over days, separately for every hour, with Gaussian
+weights that depend on the distance in days. The mean of every day is subtracted. The **weekly
+deviation** $W$ is a weighted mean over weeks for every hour of the week. What all days of the week
+have in common is subtracted, since it belongs to $D$.
+
+```{r profiles}
+kernel_mean <- function(r, period, h) {             # one row per cycle, one column per position
+  cycles <- ceiling(length(r) / period)
+  v <- matrix(c(r, rep(NA, cycles * period - length(r))), cycles, period, byrow = TRUE)
+  observed <- !is.na(v)
+  v[!observed] <- 0
+  weight <- exp(-outer(1:cycles, 1:cycles, "-")^2 / (2 * h^2))
+  (weight %*% v) / (weight %*% observed)
+}
+as_series <- function(profile) as.vector(t(profile))[1:n]
+```
+
+The three components are updated in turn, three times. The **remainder** $R$ is what is left.
+
+```{r decompose}
+trend <- moving_average(z)
+daily <- weekly <- numeric(n)
+for (pass in 1:3) {
+  p     <- kernel_mean(z - trend - weekly, s1, h_D)
+  daily <- as_series(p - rowMeans(p))
+  q     <- kernel_mean(z - trend - daily, s2, h_W)
+  for (hour in 1:s1) {
+    days <- seq(hour, s2, by = s1)
+    q[, days] <- q[, days] - rowMeans(q[, days])
+  }
+  weekly <- as_series(q)
+  trend  <- moving_average(z - daily - weekly)
+}
+remainder <- z - trend - daily - weekly
+```
+
+## Step 3: bridge the remainder
+
+The remainder is modeled as $R_t=\phi R_{t-1}+\varepsilon_t$. For a missing time $t$ between the
+observations at $a$ and $b$, its conditional mean is
+
+$$\hat R_t=\frac{\phi^{t-a}\left(1-\phi^{2(b-t)}\right)R_a+\phi^{b-t}\left(1-\phi^{2(t-a)}\right)R_b}{1-\phi^{2(b-a)}}.$$
+
+```{r step3}
+pairs    <- which(!is.na(remainder[-n]) & !is.na(remainder[-1]))
+phi      <- sum(remainder[pairs + 1] * remainder[pairs]) / sum(remainder[pairs]^2)
+center   <- mean(remainder, na.rm = TRUE)
+observed <- which(!is.na(y))
+bridge   <- remainder
+for (t in which(is.na(y))) {
+  a <- max(observed[observed < t])
+  b <- min(observed[observed > t])
+  u <- phi^(t - a)
+  v <- phi^(b - t)
+  bridge[t] <- center + (u * (1 - v^2) * (remainder[a] - center) + v * (1 - u^2) * (remainder[b] - center)) /
+    (1 - u^2 * v^2)
+}
+phi
+```
+
+This is the estimate of the Kalman smoother, which computes it recursively:
+
+```{r kalman}
+smoother <- KalmanSmooth(remainder - center, makeARIMA(phi, numeric(), numeric()))
+max(abs(bridge - center - smoother$smooth[, 1]))
+```
+
+## Step 4: transform back
+
+$$\hat y_t=\max\left\{0,\;m\left[\exp(T_t+D_t+W_t+\hat R_t)-1\right]\right\}$$
+
+```{r step4}
+imputed <- y
+missing <- is.na(y)
+imputed[missing] <- pmax(0, m * (exp(trend + daily + weekly + bridge) - 1))[missing]
+```
+
+The function of the package gives the same values:
+
+```{r compare}
+max(abs(imputed - na_dsdi(y, period = c(24, 168), bandwidth = c(14, 16))))
+```
+
+```{r example-plot, fig.width = 8, fig.height = 5}
+view  <- (min(gap) - 72):(max(gap) + 72)
+parts <- list("log series" = z, trend = trend, daily = daily, weekly = weekly, remainder = remainder, NO2 = truth)
+shown <- do.call(rbind, lapply(names(parts), function(k)
+  data.frame(part = factor(k, names(parts)), time = marylebone$time[view], value = parts[[k]][view], imputed = NA)))
+near <- view %in% (min(gap) - 1):(max(gap) + 1)
+shown$imputed[shown$part == "remainder"] <- ifelse(near, bridge[view], NA)
+shown$imputed[shown$part == "NO2"]       <- ifelse(near, imputed[view], NA)
+ggplot(shown, aes(time)) +
+  annotate("rect", xmin = marylebone$time[min(gap)], xmax = marylebone$time[max(gap)], ymin = -Inf, ymax = Inf, fill = "#fadbd8") +
+  geom_line(aes(y = value), color = "grey40", linewidth = 0.4, na.rm = TRUE) +
+  geom_line(aes(y = imputed), color = "#c0392b", linewidth = 0.7, na.rm = TRUE) +
+  facet_grid(vars(part), scales = "free_y") + labs(x = NULL, y = NULL)
+```
+
+The gap is shaded. The remainder returns to zero in the middle of the gap, so that the imputed
+values (red) follow the trend and the profiles there.
+
+# Selection of the bandwidths
+
+The bandwidths were chosen for every station from the errors at the two other stations, on
+artificial gaps with 20% of the values. The table has the mean error (RMSE divided by the standard
+deviation of the series) at SUF 6 and SUF 7, which decides for SUF 1.
+
+```{r bandwidths}
+grid <- function(target) aggregate(nrmse ~ day + week, subset(surabaya_bandwidth, station != target), mean)
+round(xtabs(nrmse ~ day + week, grid("SUF 1")), 4)
+sapply(levels(surabaya_bandwidth$station), function(s) { g <- grid(s); unlist(g[which.min(g$nrmse), c("day", "week")]) })
+```
+
+# Accuracy on artificial gaps
+
+In each of the 15 series, 10% or 30% of the observed values were removed in short gaps (up to two
+hours), medium gaps (up to a day) or long gaps (up to a week), three times each: 270 scenarios.
+
+```{r accuracy}
+methods <- subset(surabaya_accuracy, kind == "method")
+methods$method <- droplevels(methods$method)
+at_suf1 <- aggregate(rmse ~ method + pollutant, subset(methods, station == "SUF 1"), mean)
+signif(xtabs(rmse ~ method + pollutant, at_suf1), 4)
+round(xtabs(nrmse ~ method + regime, aggregate(nrmse ~ method + regime, methods, mean)), 3)
+```
+
+```{r ranks}
+rank_methods(methods)
+paired_tests(methods)
+```
+
+The scenarios of a series are not independent. With one mean error per series the conclusion is
+the same:
+
+```{r series-level}
+paired_tests(aggregate(nrmse ~ station + pollutant + method, methods, mean))
+```
+
+Which components matter? Each variant leaves out or replaces one of them:
+
+```{r ablation}
+variants <- subset(surabaya_accuracy, kind == "variant" | method == "Seas-AR")
+v <- xtabs(nrmse ~ method + regime, aggregate(nrmse ~ method + regime, variants, mean), drop.unused.levels = TRUE)
+round(cbind(v, all = rowMeans(v)), 3)
+```
+
+The bridge matters most. The weekly deviation does not reduce the error in these data.
+
+The same gaps can be used again with the records, also for other methods. This chunk repeats the
+long gaps in NO2 at SUF 1 and compares the errors with the stored ones:
+
+```{r repeat, eval = has_data}
+these <- subset(surabaya_gaps, experiment == "accuracy" & station == "SUF 1" & pollutant == "NO2" & regime == "long")
+again <- benchmark_imputation(suf1$NO2, c(48, 336), c("SEADEC", "KALMAN", "Seas-AR"), gaps = these, bandwidth = c(14, 16))
+both  <- merge(again, subset(methods, station == "SUF 1" & pollutant == "NO2"), by = c("regime", "rate", "rep", "method"))
+max(abs(both$nrmse.x - both$nrmse.y))
+```
+
+Four days in May, removed and imputed by five methods:
+
+```{r four-days, eval = has_data, fig.width = 8, fig.height = 6}
+block  <- which(time >= as.POSIXct("2018-05-09 00:30", tz = "UTC"))[1] + 0:191
+masked <- replace(suf1$NO2, block, NA)
+window <- (block[1] - 96):(block[192] + 96)
+five <- do.call(rbind, lapply(c("LI", "KALMAN", "SEADEC", "MSTL-LI", "Seas-AR"), function(k) {
+  x <- impute_series(masked, k, period = c(48, 336))
+  e <- sqrt(mean((x - suf1$NO2)[block]^2, na.rm = TRUE))
+  data.frame(method = sprintf("%s: RMSE %.1f", k, e), time = time[window], measured = suf1$NO2[window],
+             imputed = ifelse(window %in% block, x[window], NA))
+}))
+five$method <- factor(five$method, unique(five$method))
+ggplot(five, aes(time)) + geom_line(aes(y = measured), color = "grey60", linewidth = 0.3, na.rm = TRUE) +
+  geom_line(aes(y = imputed), color = "#c0392b", linewidth = 0.5, na.rm = TRUE) +
+  facet_wrap(~method, ncol = 1) + labs(x = NULL, y = "NO2 (ug/m3)")
+```
+
+Mean computing time for one series of 16,992 values, in seconds:
+
+```{r timing}
+round(tapply(methods$seconds, methods$method, mean), 3)
+```
+
+# Day-ahead forecasts
+
+The pollutants at SUF 1 were forecast for the 20 days from 1 to 20 December. Every midnight, seven
+models predict the 48 values of the next day. Their history was imputed by five methods, using only
+values up to the time of the forecast, and the errors were computed on measured values only. The
+script [3-forecasts.R](https://github.com/novrisuhermi/dsdi/blob/main/data-raw/surabaya/3-forecasts.R)
+has the models; it needs the records, lightgbm and keras3.
+
+```{r forecasts}
+for (p in levels(surabaya_forecasts$pollutant)) {
+  cat("\n", p, "\n", sep = "")
+  print(with(subset(surabaya_forecasts, pollutant == p), signif(tapply(rmse, list(model, imputation), sum), 3)))
+}
+```
+
+Mean change of the RMSE compared with a history imputed by the median, in percent:
+
+```{r change}
+reference <- subset(surabaya_forecasts, imputation == "MEDIAN")[c("pollutant", "model", "rmse")]
+names(reference)[3] <- "median"
+relative <- merge(surabaya_forecasts, reference)
+relative$change <- 100 * (relative$rmse / relative$median - 1)
+round(with(relative, tapply(change, list(pollutant, imputation), mean)), 1)
+```
+
+Seas-AR reduces the error for NO2, whose long gap in November ends just before the test period. For
+the other pollutants, with their gaps further away, there is little or no gain.
+
+Diebold-Mariano tests at the 5% level, over the 35 pairs of pollutant and model:
+
+```{r dm}
+result <- with(surabaya_forecast_tests, ifelse(p.value >= 0.05, "same", ifelse(statistic < 0, "better", "worse")))
+with(surabaya_forecast_tests, table(competitor, "Seas-AR is" = factor(result, c("better", "same", "worse"))))
+```
+
+The reason for the difference in NO2 is the level of the imputed values in November. The median and
+the Kalman smoother fill the gap with the level of the whole year, far above the values measured
+before and after it:
+
+```{r november, eval = has_data, warning = FALSE}
+past     <- suf1$NO2[1:(334 * 48)]
+november <- (304 * 48 + 1):(334 * 48)
+hole     <- november[is.na(past[november])]
+round(c("measured in October" = mean(suf1$NO2[(273 * 48 + 1):(304 * 48)], na.rm = TRUE),
+        "measured on 1 to 20 December" = mean(suf1$NO2[-seq_along(past)], na.rm = TRUE)), 1)
+round(sapply(c("MEDIAN", "LI", "SEADEC", "KALMAN", "Seas-AR"), function(k) mean(impute_series(past, k, c(48, 336))[hole])), 1)
+```
+
+# Another city: is the weekly deviation useful?
+
+In the data from London, two years long and from a station beside a busy road, the weekly deviation
+does reduce the error. The bandwidths come from the year 2002, the errors from artificial gaps in
+2003.
+
+```{r london}
+new   <- marylebone$no2[marylebone$time >= as.POSIXct("2003-01-01", tz = "UTC")]
+past  <- marylebone$no2[marylebone$time <  as.POSIXct("2003-01-01", tz = "UTC")]
+tuned <- tune_bandwidth(past, c(24, 168), day = c(7, 14, 28, 56), week = c(4, 8, 16, 32), reps = 3, seed = 1)
+best  <- attr(tuned, "best")
+with_and_without <- benchmark_imputation(new, c(24, 168), seed = 2, methods = list(
+  "with weekly deviation"    = function(x) na_dsdi(x, c(24, 168), best),
+  "without weekly deviation" = function(x) na_dsdi(x, c(24, 168), best, weekly = FALSE)))
+best
+round(xtabs(nrmse ~ method + regime, aggregate(nrmse ~ method + regime, with_and_without, mean)), 3)
+```
