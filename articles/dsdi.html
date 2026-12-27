@@ -116,11 +116,7 @@ plots and tables.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">utc</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="va">x</span>, tz <span class="op">=</span> <span class="st">"UTC"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, range <span class="op">=</span> <span class="fu">utc</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2003-07-07"</span>, <span class="st">"2003-08-25"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="st">"NO2 (ppb)"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="dsdi-fig-series-1.png" alt="NO2 in July and August 2003 with an imputed gap of 18 days in red; the imputed values have a daily and a weekly cycle" width="100%"><p class="caption">
-plot of chunk series
-</p>
-</div>
+<p><img src="dsdi-fig-series-1.png" alt="NO2 in July and August 2003 with an imputed gap of 18 days in red; the imputed values have a daily and a weekly cycle" width="100%"></p>
 <p>The imputed values (red) have the daily cycle of the surrounding
 weeks, with lower peaks on weekends, and their level leads from one side
 of the gap to the other. The band shows where 95% of the single values
@@ -151,11 +147,7 @@ deviation of every day of the week from this profile, and a
 remainder.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"components"</span>, range <span class="op">=</span> <span class="fu">utc</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2003-07-07"</span>, <span class="st">"2003-08-25"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="dsdi-fig-components-1.png" alt="The log series and its trend, daily profile, weekly deviation and remainder in July and August 2003" width="100%"><p class="caption">
-plot of chunk components
-</p>
-</div>
+<p><img src="dsdi-fig-components-1.png" alt="The log series and its trend, daily profile, weekly deviation and remainder in July and August 2003" width="100%"></p>
 <p>Inside the gap the trend is interpolated, the two profiles come from
 the weeks before and after it, and the remainder fades to zero within a
 few hours. <code><a href="../articles/method.html">vignette("method")</a></code> explains the steps.</p>

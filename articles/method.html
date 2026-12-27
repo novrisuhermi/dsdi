@@ -164,11 +164,7 @@ months:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">24</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Hour (UTC)"</span>, y <span class="op">=</span> <span class="st">"Daily profile (log scale)"</span>, color <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="method-fig-profiles-1.png" alt="Daily profiles of NO2 on 15 January, April, July and October 2003" width="100%"><p class="caption">
-plot of chunk profiles
-</p>
-</div>
+<p><img src="method-fig-profiles-1.png" alt="Daily profiles of NO2 on 15 January, April, July and October 2003" width="100%"></p>
 <p>In July the highest values are in the afternoon, in October in the
 morning. A profile that is the same all year would miss this.</p>
 </div>
@@ -223,11 +219,7 @@ values become <span class="math inline">T_t+D_t+W_t</span>.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"before"</span>, <span class="st">"after"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Position in the gap"</span>, y <span class="op">=</span> <span class="st">"Remainder"</span>, color <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">phi</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>panel.spacing.x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grid/unit.html" class="external-link">unit</a></span><span class="op">(</span><span class="fl">2</span>, <span class="st">"lines"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="method-fig-bridge-1.png" alt="Imputed remainder in gaps of 3, 24 and 168 values for two autoregressive coefficients" width="100%"><p class="caption">
-plot of chunk bridge
-</p>
-</div>
+<p><img src="method-fig-bridge-1.png" alt="Imputed remainder in gaps of 3, 24 and 168 values for two autoregressive coefficients" width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="step-4-back-to-the-original-scale">Step 4: back to the original scale<a class="anchor" aria-label="anchor" href="#step-4-back-to-the-original-scale"></a>
@@ -266,7 +258,7 @@ time proportional to the length times the number of days, which matters
 only for very long series.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span> <span class="fu"><a href="../reference/dsdi.html">dsdi</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">period</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span> <span class="op">/</span> <span class="fl">10</span>   <span class="co"># seconds for two years</span></span>
-<span><span class="co">#&gt; [1] 0.0866</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.0865</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
