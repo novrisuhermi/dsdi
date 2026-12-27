@@ -118,32 +118,6 @@ forecasts?](https://novrisuhermi.github.io/dsdi/articles/surabaya-forecasts.html
 * `gap_summary()`, `sample_gaps()`: description of real gaps, and artificial gaps
 * `ar1_bridge()`: imputation of an autoregressive process in closed form
 
-## R Notebook
-
-[`notebooks/surabaya.Rmd`](https://github.com/novrisuhermi/dsdi/blob/main/notebooks/surabaya.Rmd)
-is an R Notebook with all analyses of the Surabaya data in one file. It also writes out
-the method step by step in base R, on open data that everyone can run.
-[`surabaya.nb.html`](https://github.com/novrisuhermi/dsdi/blob/main/notebooks/surabaya.nb.html)
-is the same notebook with all results: download it and open it in a browser.
-
-## Learn more
-
-* [Get started](https://novrisuhermi.github.io/dsdi/articles/dsdi.html): a complete
-  example, with a check of the accuracy and the choice of the bandwidths
-* [How the method works](https://novrisuhermi.github.io/dsdi/articles/method.html): the
-  equations, checked step by step
-* [Imputing air quality data in
-  Surabaya](https://novrisuhermi.github.io/dsdi/articles/surabaya-imputation.html): gaps,
-  cycles, and a comparison of ten methods and five variants
-* [Does the imputation matter for
-  forecasts?](https://novrisuhermi.github.io/dsdi/articles/surabaya-forecasts.html):
-  day-ahead forecasts with seven models and five imputations
-
-They are also vignettes of the package, if it is installed with
-`remotes::install_github("novrisuhermi/dsdi", build_vignettes = TRUE)`. The scripts in
-[`data-raw/surabaya`](https://github.com/novrisuhermi/dsdi/tree/main/data-raw/surabaya)
-repeat the comparisons. The measurements from Surabaya are not part of the package.
-
 ## Citation
 
 ```{r, echo = FALSE, comment = "", results = "asis"}
